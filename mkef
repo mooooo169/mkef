@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>محاكي المكيفات المتامل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #1e293b; /* Slate 800 */
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- Menu Styles --- */
+        .menu-card {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .menu-card:active {
+            transform: scale(0.95);
+        }
+
+        /* --- AC Common Styles --- */
+        .ac-container {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 1. Split AC Style (Modern, sleek) */
+        .style-split {
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        .style-split .flap {
+            background-color: #cbd5e1;
+            bottom: 10px;
+            height: 40px;
+            transform-origin: top;
+            transition: transform 1s;
+        }
+        .ac-on .style-split .flap {
+            transform: rotateX(-60deg);
+        }
+
+        /* 2. Window AC Style (Boxy, retro, beige) */
+        .style-window {
+            background: #fdf6e3; /* Beigeish */
+            border: 8px solid #d1d5db;
+            border-radius: 4px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+        .style-window .grill {
+            background: repeating-linear-gradient(
+                0deg,
+                #d1d5db,
+                #d1d5db 2px,
+                transparent 2px,
+                transparent 10px
+            );
+            height: 70%;
+            margin: 10px;
+            border: 1px solid #ccc;
+        }
+        /* Vibrate the whole unit for window AC */
+        .ac-on.style-window {
+            animation: rattle 0.1s infinite;
+        }
+        @keyframes rattle {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(1px, 1px); }
+            50% { transform: translate(-1px, 0); }
+            75% { transform: translate(0, -1px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* 3. Desert Cooler Style (Industrial, Metal) */
+        .style-desert {
+            background: linear-gradient(135deg, #94a3b8 0%, #475569 100%);
+            border: 4px solid #334155;
+            border-radius: 8px;
+        }
+        .style-desert .slats {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+        }
+        .style-desert .slat {
+            height: 12px;
+            background: #1e293b;
+            border-radius: 2px;
+            transform: perspective(500px) rotateX(20deg);
+        }
+
+        /* 4. Central AC Style (Vent in wall) */
+        .style-central {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+        .style-central .vent-grid {
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, .3) 25%, rgba(255, 255, 255, .3) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .3) 75%, rgba(255, 255, 255, .3) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, .3) 25%, rgba(255, 255, 255, .3) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .3) 75%, rgba(255, 255, 255, .3) 76%, transparent 77%, transparent);
+            background-size: 30px 30px;
+        }
+
+        /* LED Display Common */
+        .led-display {
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 5px rgba(16, 185, 129, 0.5);
+            opacity: 0.1;
+            transition: opacity 0.5s;
+        }
+        .ac-on .led-display { opacity: 1; }
+
+        /* Remote Button */
+        .remote-btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="h-screen bg-slate-900 text-white overflow-hidden">
+
+    <!-- Screen 1: Selection Menu -->
+    <div id="menuScreen" class="h-full flex flex-col items-center justify-center p-4">
+        <h1 class="text-3xl font-bold mb-8 text-center text-emerald-400">اختر نوع المكيف</h1>
+        
+        <div class="grid grid-cols-2 gap-4 w-full max-w-md">
+            <!-- Split -->
+            <div onclick="selectAC('split')" class="menu-card bg-slate-800 p-6 rounded-2xl border border-slate-700 hover:border-emerald-500 flex flex-col items-center gap-3">
+                <div class="text-4xl">❄️</div>
+                <div class="font-bold">سبليت</div>
+                <div class="text-xs text-gray-500">حديث وهادئ</div>
+            </div>
+
+            <!-- Window -->
+            <div onclick="selectAC('window')" class="menu-card bg-slate-800 p-6 rounded-2xl border border-slate-700 hover:border-emerald-500 flex flex-col items-center gap-3">
+                <div class="text-4xl">🔲</div>
+                <div class="font-bold">شباك</div>
+                <div class="text-xs text-gray-500">صوت قوي وكلاسيكي</div>
+            </div>
+
+            <!-- Desert -->
+            <div onclick="selectAC('desert')" class="menu-card bg-slate-800 p-6 rounded-2xl border border-slate-700 hover:border-emerald-500 flex flex-col items-center gap-3">
+                <div class="text-4xl">🏜️</div>
+                <div class="font-bold">صحراوي</div>
+                <div class="text-xs text-gray-500">صوت مروحة ضخم</div>
+            </div>
+
+            <!-- Central -->
+            <div onclick="selectAC('central')" class="menu-card bg-slate-800 p-6 rounded-2xl border border-slate-700 hover:border-emerald-500 flex flex-col items-center gap-3">
+                <div class="text-4xl">🏢</div>
+                <div class="font-bold">مركزي</div>
+                <div class="text-xs text-gray-500">هدير عميق</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen 2: Game Simulator (Hidden initially) -->
+    <div id="gameScreen" class="hidden h-full flex flex-col items-center justify-between py-6 px-4">
+        
+        <!-- Header -->
+        <div class="w-full flex justify-between items-center px-2 mb-4">
+            <button onclick="goBack()" class="text-sm text-gray-400 hover:text-white flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                عودة
+            </button>
+            <h2 id="acTitle" class="text-xl font-bold text-emerald-400">مكيف سبليت</h2>
+            <div class="w-10"></div> <!-- Spacer -->
+        </div>
+
+        <!-- Dynamic AC Unit Container -->
+        <div id="acContainer" class="ac-container w-full max-w-md h-48 relative mb-8">
+            <!-- Content injected by JS -->
+        </div>
+
+        <!-- Remote Control -->
+        <div class="bg-gray-100 w-64 rounded-3xl p-6 shadow-2xl border border-gray-300 text-gray-800 relative z-20">
+            <div class="absolute -top-2 left-1/2 transform -translate-x-1/2 w-8 h-4 bg-red-900 rounded-t-full opacity-80"></div>
+            <div class="bg-gray-300 h-16 rounded mb-6 flex items-center justify-center border-inset border border-gray-400 shadow-inner">
+                <span id="remoteDisplay" class="font-mono text-2xl text-gray-600 opacity-50">OFF</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button id="powerBtn" class="remote-btn col-span-2 bg-red-500 text-white p-4 rounded-full font-bold flex items-center justify-center gap-2 hover:bg-red-600 shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                </button>
+                <button onclick="changeTemp(1)" class="remote-btn bg-white text-gray-700 p-4 rounded-xl font-bold text-xl border border-gray-300 shadow">+</button>
+                <button onclick="changeTemp(-1)" class="remote-btn bg-white text-gray-700 p-4 rounded-xl font-bold text-xl border border-gray-300 shadow">-</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // State
+        let currentType = 'split';
+        let isOn = false;
+        let temperature = 24;
+        let audioContext = null;
+        let noiseSource = null;
+        let gainNode = null;
+        let filterNode = null;
+
+        // Configuration for each AC Type
+        const acConfig = {
+            split: {
+                title: "مكيف سبليت",
+                className: "style-split",
+                sound: { freq: 180, baseVol: 0.8, type: 'lowpass' }, // Smooth hum
+                html: `
+                    <div class="absolute top-4 right-6 bg-black/10 rounded px-2 py-1"><span class="temp-display text-3xl font-bold text-emerald-500 led-display">24°C</span></div>
+                    <div class="absolute bottom-0 left-0 w-full h-8 bg-gray-800 rounded-b-xl"></div>
+                    <div class="flap absolute bottom-2 w-[90%] left-[5%] bg-gray-300 rounded shadow-md"></div>
+                    <div class="absolute top-4 left-4 text-[10px] text-gray-400 tracking-widest font-bold">SPLIT-MASTER</div>
+                `
+            },
+            window: {
+                title: "مكيف شباك",
+                className: "style-window",
+                sound: { freq: 350, baseVol: 1.0, type: 'lowpass' }, // Rattly, louder, higher pitch
+                html: `
+                    <div class="grill"></div>
+                    <div class="absolute bottom-4 right-4 bg-black rounded px-2 border-2 border-gray-500"><span class="temp-display text-xl font-bold text-red-500 led-display font-mono">24</span></div>
+                    <div class="absolute top-2 left-1/2 transform -translate-x-1/2 bg-gray-300 px-4 py-1 text-[10px] border border-gray-400 shadow-sm font-bold text-gray-600">GENERAL</div>
+                    <div class="absolute bottom-4 left-4 w-8 h-8 rounded-full border border-gray-400 bg-gray-200 shadow-inner flex items-center justify-center"><div class="w-1 h-4 bg-gray-400 rotate-45"></div></div>
+                `
+            },
+            desert: {
+                title: "مكيف صحراوي",
+                className: "style-desert",
+                sound: { freq: 220, baseVol: 0.9, type: 'bandpass', Q: 0.5 }, // Windy, throaty
+                html: `
+                    <div class="slats">
+                        <div class="slat"></div><div class="slat"></div><div class="slat"></div>
+                        <div class="slat"></div><div class="slat"></div>
+                    </div>
+                    <div class="absolute bottom-2 right-2 bg-black/80 rounded px-2 border border-gray-500"><span class="temp-display text-lg font-bold text-green-500 led-display">24°C</span></div>
+                    <div class="absolute top-2 left-2 w-3 h-3 rounded-full bg-red-900 power-led"></div>
+                `
+            },
+            central: {
+                title: "مكيف مركزي",
+                className: "style-central",
+                sound: { freq: 100, baseVol: 0.6, type: 'lowpass' }, // Deep rumble, quiet
+                html: `
+                    <div class="vent-grid opacity-50"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <div class="w-full h-1 bg-white/10 mb-2"></div>
+                        <div class="w-full h-1 bg-white/10 mt-2"></div>
+                    </div>
+                     <div class="absolute top-0 right-0 p-2 bg-slate-800 rounded-bl-lg border-l border-b border-gray-600">
+                        <span class="temp-display text-sm font-bold text-blue-400 led-display">ROOM: 24°C</span>
+                    </div>
+                `
+            }
+        };
+
+        // Navigation
+        function selectAC(type) {
+            currentType = type;
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('flex');
+            
+            renderAC();
+        }
+
+        function goBack() {
+            if(isOn) togglePower(); // Turn off if on
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('flex');
+            document.getElementById('menuScreen').classList.remove('hidden');
+        }
+
+        function renderAC() {
+            const config = acConfig[currentType];
+            const container = document.getElementById('acContainer');
+            
+            // Set Title
+            document.getElementById('acTitle').innerText = config.title;
+            
+            // Reset Container Classes
+            container.className = 'ac-container w-full max-w-md h-48 relative mb-8';
+            container.classList.add(config.className);
+            
+            // Set HTML
+            container.innerHTML = config.html;
+            
+            // Update Temp Display immediately
+            updateTempDisplay();
+        }
+
+        // Sound Logic
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playBeep() {
+            initAudio();
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.frequency.value = 2000;
+            gain.gain.value = 0.1;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.1);
+            osc.stop(audioContext.currentTime + 0.1);
+        }
+
+        function getTargetVolume() {
+            const config = acConfig[currentType];
+            const maxVol = config.sound.baseVol;
+            const minVol = maxVol * 0.3; // Quietest it gets
+            
+            // 16C = Max Vol, 30C = Min Vol
+            const percent = (temperature - 16) / (30 - 16);
+            return maxVol - (percent * (maxVol - minVol));
+        }
+
+        function startACSound() {
+            initAudio();
+            if (noiseSource) return;
+
+            const bufferSize = audioContext.sampleRate * 2;
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const data = buffer.getChannelData(0);
+            
+            // Generate Noise
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            noiseSource = audioContext.createBufferSource();
+            noiseSource.buffer = buffer;
+            noiseSource.loop = true;
+
+            // Configure Filter based on AC Type
+            const config = acConfig[currentType].sound;
+            filterNode = audioContext.createBiquadFilter();
+            filterNode.type = config.type || 'lowpass';
+            filterNode.frequency.value = config.freq;
+            if(config.Q) filterNode.Q.value = config.Q;
+
+            gainNode = audioContext.createGain();
+            gainNode.gain.value = 0;
+
+            noiseSource.connect(filterNode);
+            filterNode.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            noiseSource.start();
+
+            const targetVol = getTargetVolume();
+            gainNode.gain.linearRampToValueAtTime(targetVol, audioContext.currentTime + 1);
+        }
+
+        function stopACSound() {
+            if (gainNode) {
+                gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.5);
+                setTimeout(() => {
+                    if (noiseSource) {
+                        try { noiseSource.stop(); } catch(e){}
+                        noiseSource = null;
+                    }
+                }, 500);
+            }
+        }
+
+        // Controls
+        const powerBtn = document.getElementById('powerBtn');
+        const remoteDisplay = document.getElementById('remoteDisplay');
+        const acContainer = document.getElementById('acContainer');
+
+        function togglePower() {
+            playBeep();
+            isOn = !isOn;
+            
+            if (isOn) {
+                acContainer.classList.add('ac-on');
+                powerBtn.classList.replace('bg-red-500', 'bg-emerald-500');
+                remoteDisplay.classList.remove('opacity-50');
+                startACSound();
+                if(navigator.vibrate) navigator.vibrate(50);
+            } else {
+                acContainer.classList.remove('ac-on');
+                powerBtn.classList.replace('bg-emerald-500', 'bg-red-500');
+                remoteDisplay.classList.add('opacity-50');
+                stopACSound();
+            }
+            updateTempDisplay();
+        }
+
+        function changeTemp(delta) {
+            playBeep();
+            if (!isOn) return;
+            temperature += delta;
+            if (temperature > 30) temperature = 30;
+            if (temperature < 16) temperature = 16;
+            
+            updateTempDisplay();
+            
+            // Adjust volume dynamically
+            if (gainNode) {
+                const targetVol = getTargetVolume();
+                gainNode.gain.linearRampToValueAtTime(targetVol, audioContext.currentTime + 0.3);
+            }
+        }
+
+        function updateTempDisplay() {
+            const displays = document.querySelectorAll('.temp-display');
+            displays.forEach(el => el.innerText = `${temperature}°C`);
+            
+            remoteDisplay.innerText = isOn ? `${temperature}°C` : "OFF";
+            
+            // Show/Hide power LED for Desert
+            const led = document.querySelector('.power-led');
+            if(led) led.style.backgroundColor = isOn ? '#ef4444' : '#7f1d1d';
+        }
+
+        powerBtn.addEventListener('click', togglePower);
+
+    </script>
+</body>
+</html>
